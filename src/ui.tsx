@@ -82,12 +82,19 @@ export function Bar({ item, list }: { item: Item; list: List }) {
   )
 }
 
-const toNumber = (v: string, max = 99999) => (v === '' ? undefined : Math.min(max, Math.max(0, Math.floor(Number(v) || 0))))
-
-function NumberField({ label, value, max, onChange }: { label: string; value?: number; max?: number; onChange: (n?: number) => void }) {
+function NumberField({ label, value, min = 0, max = 99999, onChange }: { label: string; value?: number; min?: number; max?: number; onChange: (n?: number) => void }) {
+  // While typing, show exactly what was typed, so the box can be emptied. The saved value comes back on leaving it.
+  const [text, setText] = useState<string | null>(null)
   return (
     <Field label={label}>
-      <input type="number" inputMode="numeric" min={0} max={max} value={value ?? ''} onChange={(e) => onChange(toNumber(e.target.value, max))} />
+      <input type="number" inputMode="numeric" min={min} max={max} value={text ?? value ?? ''}
+        onFocus={(e) => e.target.select()}
+        onBlur={() => setText(null)}
+        onChange={(e) => {
+          const v = e.target.value
+          setText(v)
+          onChange(v === '' ? undefined : Math.min(max, Math.max(min, Math.floor(Number(v) || 0))))
+        }} />
     </Field>
   )
 }
@@ -109,7 +116,7 @@ export function StatusFields({ item, list, edit }: { item: Item; list: List; edi
           {list.progress === 'episodes' && (
             <>
               <div className="row">
-                <NumberField label="Season" max={200} value={p.season ?? 1} onChange={(season) => set({ season })} />
+                <NumberField label="Season" min={1} max={200} value={p.season ?? 1} onChange={(season) => set({ season })} />
                 <NumberField label="Last episode watched" value={p.episode ?? 0} onChange={(episode) => set({ episode })} />
               </div>
               <button type="button" className="btn" disabled={pct === 100} onClick={() => edit((i) => ({ ...i, progress: nextEpisode(i.progress) }))}>Watched the next one</button>
