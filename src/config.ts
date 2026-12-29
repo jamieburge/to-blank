@@ -12,7 +12,7 @@ export const firebaseConfig = {
 }
 
 /** Free TMDB "API Key" (v3), used to search for films. */
-export const tmdbKey: string = ''
+export const tmdbKey: string = '61c48014f700c868d4d80650a8e8e38b'
 
 /** Accounts switch on once the values above are filled in (or when testing against the local emulator). */
 export const cloudEnabled =
