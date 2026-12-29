@@ -5,10 +5,10 @@
  * Firebase web config: firestore.rules is what protects people's data.
  */
 export const firebaseConfig = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  appId: '',
+  apiKey: 'AIzaSyDmBZFPZrcYfGZTY2JMa1d6Mnd4-7dO7oE',
+  authDomain: 'to-blank.firebaseapp.com',
+  projectId: 'to-blank',
+  appId: '1:98308378519:web:eb443e63def6984ffebed2',
 }
 
 /** Free TMDB "API Key" (v3), used to search for films. */
