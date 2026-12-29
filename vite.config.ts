@@ -14,7 +14,8 @@ export default defineConfig({
         name: 'To-Blank',
         short_name: 'To-Blank',
         description: 'Lists of things to watch, read, play, eat, or anything else.',
-        display: 'standalone',
+        // Hides Android's navigation and status bars until you swipe. Where it isn't supported, it acts as standalone.
+        display: 'fullscreen',
         start_url: '.',
         scope: '.',
         background_color: '#eceef3',
