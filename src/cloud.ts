@@ -4,8 +4,8 @@ import {
   sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, type User,
 } from 'firebase/auth'
 import {
-  collection, connectFirestoreEmulator, deleteDoc, doc, getDocsFromServer, initializeFirestore, onSnapshot,
-  persistentLocalCache, persistentMultipleTabManager, setDoc, writeBatch, type DocumentReference,
+  clearIndexedDbPersistence, collection, connectFirestoreEmulator, deleteDoc, doc, getDocsFromServer, initializeFirestore, onSnapshot,
+  persistentLocalCache, persistentMultipleTabManager, setDoc, terminate, waitForPendingWrites, writeBatch, type DocumentReference,
 } from 'firebase/firestore'
 import { firebaseConfig } from './config'
 import type { Store } from './local'
@@ -24,12 +24,48 @@ if (emulated) {
 }
 
 export type { User }
-export const watchUser = (cb: (u: User | null) => void) => onAuthStateChanged(auth, cb)
+
+// Set when someone signs out, and cleared once this device's copy of their lists is gone.
+// If the wipe is interrupted, or another tab has the data open, the next start finishes it.
+const WIPE = 'to-blank-wipe'
+async function wipe() {
+  try {
+    await clearIndexedDbPersistence(db)
+    await caches?.delete('covers')
+    localStorage.removeItem(WIPE)
+  } catch { /* still flagged, so it is tried again next time */ }
+}
+
+export function watchUser(cb: (u: User | null) => void) {
+  let stop = () => {}
+  let stopped = false
+  const start = () => {
+    if (stopped) return
+    stop = onAuthStateChanged(auth, async (u) => {
+      if (u || !localStorage.getItem(WIPE)) return cb(u)
+      await terminate(db)
+      await wipe()
+      location.reload()
+    })
+  }
+  if (localStorage.getItem(WIPE)) wipe().then(start)
+  else start()
+  return () => { stopped = true; stop() }
+}
 export const google = () => signInWithPopup(auth, new GoogleAuthProvider())
 export const signIn = (e: string, p: string) => signInWithEmailAndPassword(auth, e, p)
 export const signUp = (e: string, p: string) => createUserWithEmailAndPassword(auth, e, p)
 export const resetPassword = (e: string) => sendPasswordResetEmail(auth, e)
-export const leave = () => signOut(auth)
+export async function leave() {
+  // Signing out wipes this device, so make sure everything has reached the account first.
+  const synced = await Promise.race([
+    waitForPendingWrites(db).then(() => true),
+    new Promise<boolean>((r) => setTimeout(r, 6000, false)),
+  ])
+  if (!synced) throw Object.assign(new Error(), { code: 'app/not-synced' })
+  localStorage.setItem(WIPE, '1')
+  await signOut(auth)
+}
 
 const col = (uid: string, name: 'lists' | 'items') => collection(db, 'users', uid, name)
 
@@ -61,7 +97,8 @@ export async function deleteAccount() {
     const all = await getDocsFromServer(col(user.uid, name))
     await inBatches(all.docs, (b, d) => b.delete(d.ref))
   }
-  await deleteUser(user)
+  localStorage.setItem(WIPE, '1')
+  await deleteUser(user).catch((e) => { localStorage.removeItem(WIPE); throw e })
 }
 
 export function cloudStore(uid: string): Store {

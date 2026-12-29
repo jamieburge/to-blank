@@ -18,6 +18,7 @@ const MESSAGES: Record<string, string> = {
   'auth/network-request-failed': "Can't reach the server. Check your connection.",
   'auth/too-many-requests': 'Too many tries. Wait a few minutes.',
   'auth/unauthorized-domain': "This web address isn't on the Firebase list of authorised domains.",
+  'app/not-synced': "Some changes haven't reached your account yet. Connect to the internet, then sign out.",
   'auth/requires-recent-login': 'To delete your account, sign out, sign back in, then try again straight away.',
 }
 const QUIET = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request']
@@ -43,7 +44,7 @@ function Account({ cloud, user }: { cloud: Cloud; user: User | null }) {
   if (user) return (
     <section className="panel">
       <h3>Account</h3>
-      <p>Signed in as {user.email}. Your lists sync to every device you sign in on.</p>
+      <p>Signed in as {user.email}. Your lists sync to every device you sign in on. Signing out removes them from this one.</p>
       <div className="row">
         <button className="btn" disabled={busy} onClick={() => run(cloud.leave)}>Sign out</button>
         <button className="btn danger" disabled={busy} onClick={() => (sure ? run(cloud.deleteAccount) : setSure(true))}>
