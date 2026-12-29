@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // People can only ever reach their own data. Everything else is denied.
+    match /users/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function shortText(field, max) {
+        return request.resource.data[field] is string && request.resource.data[field].size() <= max;
+      }
+
+      match /lists/{id} {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner()
+          && request.resource.data.id == id
+          && request.resource.data.keys().hasOnly(['id', 'name', 'verb', 'colour', 'source', 'progress', 'createdAt'])
+          && shortText('name', 40) && shortText('verb', 20);
+      }
+      match /items/{id} {
+        allow read, delete: if isOwner();
+        allow create, update: if isOwner()
+          && request.resource.data.id == id
+          && request.resource.data.keys().hasOnly(['id', 'listId', 'title', 'creator', 'year', 'image', 'description',
+            'genres', 'status', 'priority', 'why', 'recommendedBy', 'progress', 'addedAt', 'finishedAt'])
+          && shortText('title', 300) && shortText('why', 5000) && shortText('recommendedBy', 200)
+          && shortText('description', 20000) && shortText('image', 2000) && shortText('creator', 300)
+          && request.resource.data.status in ['todo', 'doing', 'done', 'dropped']
+          && request.resource.data.priority in [1, 2, 3];
+      }
+    }
+  }
+}

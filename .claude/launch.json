@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "to-blank", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 5173 },
+    { "name": "to-blank-emulator", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:emulator"], "port": 5174 }
+  ]
+}
